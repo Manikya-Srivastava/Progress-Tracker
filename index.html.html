@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Progress Tracker</title>
+<style>
+:root{--bg:#f6f7fb;--surface:#fff;--text:#1d2330;--muted:#6b7280;--border:#e3e6ee;--accent:#4f46e5;--accent-soft:#eef0ff;--ok:#16a34a;--danger:#dc2626;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme]){--bg:#0f1117;--surface:#171a23;--text:#e7e9f0;--muted:#9aa3b5;--border:#2a2f3c;--accent:#818cf8;--accent-soft:#232647;color-scheme:dark}}
+:root[data-theme="green"]{--bg:#0a1f12;--surface:#102a1b;--text:#ffffff;--muted:#b8d4c4;--border:#1f4530;--accent:#22c55e;--accent-soft:#163a24;--ok:#4ade80;--danger:#f87171;color-scheme:dark}
+:root[data-theme="blue"]{--bg:#061a2e;--surface:#0d2642;--text:#ffffff;--muted:#b4cde6;--border:#1a3a5e;--accent:#3b82f6;--accent-soft:#102f52;--ok:#4ade80;--danger:#f87171;color-scheme:dark}
+:root[data-theme="maroon"]{--bg:#1a0509;--surface:#2a0d14;--text:#ffffff;--muted:#e0b4bf;--border:#4a1a26;--accent:#ef4444;--accent-soft:#3a1018;--ok:#4ade80;--danger:#fbbf24;color-scheme:dark}
+:root[data-theme="black"]{--bg:#000000;--surface:#121212;--text:#ffffff;--muted:#b0b0b0;--border:#2a2a2a;--accent:#818cf8;--accent-soft:#1f1f2e;--ok:#4ade80;--danger:#f87171;color-scheme:dark}
+:root[data-theme] .msg{background:var(--accent-soft);color:#ffffff}
+:root[data-theme] .msg.err{background:rgba(255,255,255,0.08);color:#fecaca}
+:root[data-theme] nav button{color:#ffffff;opacity:.7}
+:root[data-theme] nav button.active{opacity:1;background:var(--accent-soft)}
+:root[data-theme] button.ghost{color:#ffffff}
+.swatch{width:28px;height:28px;border-radius:50%;padding:0;border:2px solid transparent;cursor:pointer}
+.swatch.on{border-color:var(--accent)}
+.sw-green{background:#22c55e}
+.sw-blue{background:#3b82f6}
+.sw-maroon{background:#7f1d1d}
+.sw-black{background:#000;border:2px solid #666}
+.sw-default{background:linear-gradient(135deg,#f6f7fb 50%,#0f1117 50%)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100%}
+header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;z-index:5}
+h1{font-size:18px;margin:0 0 8px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:10px}
+nav button{background:none;color:var(--muted);padding:8px 10px;white-space:nowrap}
+nav button.active{background:var(--accent-soft);color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.msg{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.msg.err{background:#fee2e2;color:#991b1b}
+input,textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;max-width:100%}
+textarea{width:100%;min-height:60px}
+button{font:inherit;border:0;border-radius:8px;padding:8px 12px;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.ghost{background:var(--accent-soft);color:var(--accent)}
+.danger{background:var(--danger)}
+.icon{background:none;color:var(--muted);padding:4px 8px}
+.linkish{background:none;color:var(--text);padding:0;text-align:left;font-weight:600}
+.bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar div{height:100%;background:var(--ok);transition:width .3s}
+.video{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border)}
+.video label{flex:1;display:flex;gap:8px;align-items:center;cursor:pointer}
+.done{text-decoration:line-through;color:var(--muted)}
+.overdue{color:var(--danger)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-size:12px;color:var(--muted);text-align:center}
+.day{min-height:44px;border:1px solid var(--border);border-radius:8px;padding:4px;background:var(--surface);color:var(--text);text-align:left;font-size:13px}
+.day.today{border-color:var(--accent)}
+.day.sel{background:var(--accent-soft)}
+.day.blank{visibility:hidden}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:4px}
+#alert{display:none;position:fixed;left:12px;right:12px;bottom:12px;background:var(--accent);color:#fff;padding:12px;border-radius:12px;z-index:9}
+#alert button{background:#fff;color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>My Progress Tracker</h1>
+  <div id="overall"></div>
+  <nav>
+    <button data-act="tab" data-tab="categories">Playlists</button>
+    <button data-act="tab" data-tab="calendar">Calendar</button>
+    <button data-act="tab" data-tab="reminders">Reminders</button>
+    <button data-act="tab" data-tab="projects">Projects</button>
+    <button data-act="tab" data-tab="settings">Settings</button>
+    <button data-act="tab" data-tab="help">Help</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div id="alert"></div>
+
+<script>
+const KEY = 'progressTracker.local.v2';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey = () => keyOf(new Date());
+function fmtDate(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); }
+function fmtWhen(w){ return new Date(w).toLocaleString(undefined, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); }
+
+/* ---------- Storage ---------- */
+let storageOk = true;
+function blank(){ return {settings:{apiKey:'', theme:''}, categories:[], projects:[], reminders:[]}; }
+function applyTheme(){
+  const t = (state.settings && state.settings.theme) || '';
+  if (t) document.documentElement.setAttribute('data-theme', t);
+  else document.documentElement.removeAttribute('data-theme');
+}
+function load(){
+  try { const raw = localStorage.getItem(KEY); return raw ? Object.assign(blank(), JSON.parse(raw)) : blank(); }
+  catch(e){ storageOk = false; return blank(); }
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+  catch(e){ storageOk = false; }
+}
+let state = load();
+const ui = {
+  tab: 'categories',
+  openCat: null,
+  msg: '',
+  msgErr: false,
+  busy: false,
+  calMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  selectedDay: todayKey()
+};
+const notified = new Set();
+
+function cat(id){ return state.categories.find(c => c.id === id); }
+function overall(){
+  let t = 0, d = 0;
+  state.categories.forEach(c => { t += c.videos.length; d += c.videos.filter(v => v.done).length; });
+  return {t, d, p: t ? Math.round(d / t * 100) : 0};
+}
+function itemsFor(k){
+  const out = [];
+  state.categories.forEach(c => { if (c.deadline === k) out.push({label:'Category due', text:c.name}); });
+  state.projects.forEach(p => { if (p.deadline === k) out.push({label:'Project deadline', text:`${p.name} (${p.status})`}); });
+  state.reminders.forEach(r => { if (r.when.slice(0,10) === k) out.push({label:'Reminder ' + r.when.slice(11,16), text:r.text, done:r.done}); });
+  return out;
+}
+function addReminder(text, when){ state.reminders.push({id:uid(), text, when, done:false}); save(); }
+
+/* ---------- YouTube ---------- */
+function playlistIdFrom(input){
+  const s = (input || '').trim();
+  if (!s) return '';
+  try { const u = new URL(s); const l = u.searchParams.get('list'); if (l) return l; } catch(e) {}
+  if (/^[A-Za-z0-9_-]{13,}$/.test(s)) return s;
+  return '';
+}
+async function fetchPlaylist(listId){
+  const key = state.settings.apiKey;
+  if (!key) throw new Error('Add your YouTube API key in Settings first.');
+  let items = [], token = '';
+  do {
+    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(listId)}&key=${encodeURIComponent(key)}${token ? '&pageToken=' + token : ''}`;
+    let r;
+    try { r = await fetch(url); }
+    catch(e) { throw new Error('Could not reach YouTube. Open this file through the local server (see the setup steps).'); }
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error?.message || 'YouTube returned an error.');
+    (j.items || []).forEach(it => {
+      const s = it.snippet;
+      if (!s || s.title === 'Private video' || s.title === 'Deleted video') return;
+      items.push({vid: s.resourceId.videoId, title: s.title});
+    });
+    token = j.nextPageToken || '';
+  } while (token);
+  return items;
+}
+// Refreshes a category's videos from its playlist, keeping ticks on videos already marked done.
+async function syncCategory(c){
+  const items = await fetchPlaylist(c.playlistId);
+  const old = new Map(c.videos.filter(v => v.vid).map(v => [v.vid, v.done]));
+  const manual = c.videos.filter(v => !v.vid);
+  c.videos = items.map(it => ({id: uid(), vid: it.vid, title: it.title, done: old.get(it.vid) || false})).concat(manual);
+  save();
+  return items.length;
+}
+
+/* ---------- Render ---------- */
+function setMsg(text, err){ ui.msg = text; ui.msgErr = !!err; }
+function render(){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
+  const o = overall();
+  $('#overall').innerHTML = `<div class="row between small"><span>Overall progress</span><strong>${o.d}/${o.t} · ${o.p}%</strong></div><div class="bar"><div style="width:${o.p}%"></div></div>`;
+  const views = {categories: vCategories, calendar: vCalendar, reminders: vReminders, projects: vProjects, settings: vSettings, help: vHelp};
+  const msg = ui.msg ? `<div class="msg ${ui.msgErr ? 'err' : ''}">${esc(ui.msg)}</div>` : '';
+  $('#main').innerHTML = msg + views[ui.tab]();
+}
+
+/* ---------- Playlists ---------- */
+function vCategories(){
+  const list = state.categories.map(c => {
+    const t = c.videos.length, d = c.videos.filter(v => v.done).length, p = t ? Math.round(d / t * 100) : 0;
+    return `<div class="card">
+      <div class="row between">
+        <button class="linkish" data-act="toggleOpen" data-id="${c.id}">${esc(c.name)} ${ui.openCat === c.id ? '▾' : '▸'}</button>
+        <span class="small muted">${d}/${t} · ${p}%</span>
+      </div>
+      <div class="bar"><div style="width:${p}%"></div></div>
+      ${c.deadline ? `<div class="small muted" style="margin-top:6px">Due ${fmtDate(c.deadline)}</div>` : ''}
+      ${ui.openCat === c.id ? catBody(c) : ''}
+    </div>`;
+  }).join('');
+  return `<div class="card"><strong>New category from a YouTube playlist</strong>
+    <div class="stack">
+      <input id="cat-name" placeholder="Category name (e.g. React, Octave)">
+      <input id="cat-link" placeholder="Paste playlist link (https://www.youtube.com/playlist?list=...)">
+      <label class="small muted">Deadline (optional) <input type="date" id="cat-deadline"></label>
+      <div><button data-act="addCategory" ${ui.busy ? 'disabled' : ''}>${ui.busy ? 'Fetching…' : 'Add and fetch videos'}</button></div>
+    </div></div>
+    ${list || '<div class="empty">No categories yet. Paste a playlist link above and the videos load automatically.<br><span class="small">New here? See the <strong>Help</strong> tab for a quick tour and how to get the required YouTube key.</span></div>'}`;
+}
+function catBody(c){
+  const vids = c.videos.map(v => `<div class="video">
+      <label><input type="checkbox" data-act="toggleVideo" data-cat="${c.id}" data-vid="${v.id}" ${v.done ? 'checked' : ''}>
+      <span class="${v.done ? 'done' : ''}">${esc(v.title)}</span></label>
+      <button class="icon" data-act="delVideo" data-cat="${c.id}" data-vid="${v.id}" title="Remove">✕</button>
+    </div>`).join('') || '<div class="small muted">No videos yet.</div>';
+  return `<div class="stack">
+    ${c.playlistUrl ? `<a href="${esc(c.playlistUrl)}" target="_blank" rel="noopener">Open playlist ↗</a>` : ''}
+    ${vids}
+    <div class="row">
+      ${c.playlistId ? `<button class="ghost" data-act="refreshCat" data-id="${c.id}" ${ui.busy ? 'disabled' : ''}>Refresh from YouTube</button>` : ''}
+      <button class="danger" data-act="delCat" data-id="${c.id}">Delete category</button>
+    </div>
+    <textarea id="bulk-${c.id}" placeholder="Optional: add videos manually, one title per line"></textarea>
+    <div><button class="ghost" data-act="addVideos" data-id="${c.id}">Add manual videos</button></div>
+  </div>`;
+}
+
+/* ---------- Calendar ---------- */
+function vCalendar(){
+  const m = ui.calMonth, y = m.getFullYear(), mo = m.getMonth();
+  const offset = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
+  let cells = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < offset; i++) cells += '<div class="day blank"></div>';
+  for (let d = 1; d <= n; d++){
+    const k = `${y}-${pad(mo+1)}-${pad(d)}`, count = itemsFor(k).length;
+    cells += `<button class="day ${k === todayKey() ? 'today' : ''} ${k === ui.selectedDay ? 'sel' : ''}" data-act="calDay" data-key="${k}">${d}${count ? '<br><span class="dot"></span>' : ''}</button>`;
+  }
+  const items = itemsFor(ui.selectedDay).map(i => `<div class="video"><span class="${i.done ? 'done' : ''}">${esc(i.label)}: ${esc(i.text)}</span></div>`).join('')
+    || '<div class="small muted">Nothing on this day.</div>';
+  return `<div class="card">
+      <div class="row between">
+        <button class="ghost" data-act="calPrev">‹ Prev</button>
+        <strong>${m.toLocaleDateString(undefined, {month:'long', year:'numeric'})}</strong>
+        <button class="ghost" data-act="calNext">Next ›</button>
+      </div>
+      <div class="grid" style="margin-top:10px">${cells}</div>
+    </div>
+    <div class="card"><strong>${fmtDate(ui.selectedDay)}</strong>
+      <div class="stack">${items}
+        <div class="row">
+          <input id="day-text" placeholder="Add reminder for this day" style="flex:1;min-width:160px">
+          <input type="time" id="day-time" value="09:00">
+          <button data-act="addDayReminder">Add</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ---------- Reminders ---------- */
+function vReminders(){
+  const now = Date.now();
+  const list = [...state.reminders].sort((a,b) => a.when.localeCompare(b.when)).map(r => {
+    const late = !r.done && new Date(r.when).getTime() < now;
+    return `<div class="card row between">
+      <label class="row" style="flex:1;cursor:pointer"><input type="checkbox" data-act="toggleRem" data-id="${r.id}" ${r.done ? 'checked' : ''}>
+        <span class="${r.done ? 'done' : ''}">${esc(r.text)}</span></label>
+      <span class="small ${late ? 'overdue' : 'muted'}">${fmtWhen(r.when)}${late ? ' · overdue' : ''}</span>
+      <button class="icon" data-act="delRem" data-id="${r.id}" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+  const notifyBtn = ('Notification' in window && Notification.permission !== 'granted')
+    ? `<div style="margin-top:8px"><button class="ghost" data-act="notify">Enable browser notifications</button></div>` : '';
+  return `<div class="card"><strong>New reminder</strong>
+      <div class="row" style="margin-top:8px">
+        <input id="rem-text" placeholder="What do you need to remember?" style="flex:1;min-width:180px">
+        <input type="datetime-local" id="rem-when">
+        <button data-act="addRem">Add reminder</button>
+      </div>
+      ${notifyBtn}
+    </div>
+    ${list || '<div class="empty">No reminders yet.</div>'}`;
+}
+
+/* ---------- Projects ---------- */
+function vProjects(){
+  const opts = s => ['Not started','In progress','Done'].map(o => `<option ${o === s ? 'selected' : ''}>${o}</option>`).join('');
+  const list = state.projects.map(p => `<div class="card">
+      <div class="row between"><strong>${esc(p.name)}</strong><button class="icon" data-act="delProj" data-id="${p.id}" title="Remove">✕</button></div>
+      <div class="row small" style="margin-top:8px">
+        <select data-act="setStatus" data-id="${p.id}">${opts(p.status)}</select>
+        ${p.deadline ? `<span class="muted">Deadline ${fmtDate(p.deadline)}</span>` : ''}
+      </div>
+      ${p.notes ? `<div class="small" style="margin-top:8px;white-space:pre-wrap">${esc(p.notes)}</div>` : ''}
+    </div>`).join('');
+  return `<div class="card"><strong>New project</strong>
+      <div class="stack">
+        <input id="proj-name" placeholder="Project name">
+        <label class="small muted">Deadline (optional) <input type="date" id="proj-deadline"></label>
+        <textarea id="proj-notes" placeholder="Notes, next steps, links"></textarea>
+        <div><button data-act="addProj">Add project</button></div>
+      </div>
+    </div>
+    ${list || '<div class="empty">No projects yet.</div>'}`;
+}
+
+/* ---------- Settings and backup ---------- */
+function vSettings(){
+  const hasKey = !!state.settings.apiKey;
+  const t = state.settings.theme || '';
+  const sw = (n, label) => `<button class="swatch sw-${n} ${t === (n === 'default' ? '' : n) ? 'on' : ''}" data-act="setTheme" data-theme="${n === 'default' ? '' : n}" title="${label}" aria-label="${label}"></button>`;
+  return `<div class="card"><strong>Site colour</strong>
+      <p class="small muted">Pick a background colour. Text stays white on the coloured themes.</p>
+      <div class="row" style="margin-top:8px;gap:12px">
+        ${sw('default', 'Default (auto light/dark)')}
+        ${sw('green', 'Green')}
+        ${sw('blue', 'Blue')}
+        ${sw('maroon', 'Maroon')}
+        ${sw('black', 'Black')}
+      </div>
+    </div>
+    <div class="card"><strong>YouTube API key</strong>
+      <p class="small muted">${hasKey ? 'A key is saved on this device.' : 'No key saved yet. See the <strong>Help</strong> tab for the step-by-step guide to create one.'}</p>
+      <div class="row">
+        <input id="api-key" type="password" placeholder="Paste API key" style="flex:1;min-width:200px">
+        <button data-act="saveKey">Save key</button>
+        <button class="ghost" data-act="testKey">Test</button>
+        ${hasKey ? '<button class="danger" data-act="clearKey">Remove</button>' : ''}
+      </div>
+    </div>
+    <div class="card"><strong>Backup and move to another device</strong>
+      <p class="small muted">Copy this to move your categories, progress, projects and reminders to another device. The API key is not included.</p>
+      <textarea id="backup-out" readonly style="min-height:140px;font-family:monospace;font-size:12px">${esc(JSON.stringify({...state, settings:undefined}))}</textarea>
+      <div class="row" style="margin-top:8px"><button class="ghost" data-act="copyBackup">Copy</button></div>
+    </div>
+    <div class="card"><strong>Restore</strong>
+      <p class="small muted">Paste a copied backup. It replaces the categories, projects and reminders on this device. Your API key is kept.</p>
+      <textarea id="restore-in" placeholder="Paste backup text"></textarea>
+      <div class="row" style="margin-top:8px"><button class="danger" data-act="restore">Restore</button></div>
+    </div>
+    ${storageOk ? '' : '<div class="card small overdue">Browser storage is unavailable, so changes will not be kept after you close this page.</div>'}`;
+}
+function copyText(ta){
+  ta.select();
+  if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => setMsg('Copied.'), () => setMsg('Press Ctrl+C to copy.', true));
+  else { try { document.execCommand('copy'); setMsg('Copied.'); } catch(e){ setMsg('Press Ctrl+C to copy.', true); } }
+}
+function restore(){
+  let data;
+  try { data = JSON.parse($('#restore-in').value); } catch(e) { setMsg('That text is not a valid backup.', true); return; }
+  if (!data || !Array.isArray(data.categories) || !Array.isArray(data.projects) || !Array.isArray(data.reminders)) { setMsg('That backup is missing parts.', true); return; }
+  if (!confirm('Replace the data on this device with this backup?')) return;
+  state = Object.assign(blank(), data, {settings: state.settings});
+  save();
+  setMsg('Restored.');
+}
+
+/* ---------- Help ---------- */
+function vHelp(){
+  return `<div class="card">
+    <h2 style="margin:0 0 6px;font-size:18px">Welcome to Progress Tracker</h2>
+    <p class="small muted" style="margin:0">A personal tracker for YouTube tutorial playlists, reminders and projects. Everything you save stays in your own browser.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;font-size:16px">What the website does</h3>
+    <ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
+      <li><strong>Playlists:</strong> paste any public YouTube playlist link under a category you name. The site fetches every video's title and makes a tick box per video. Each tick updates the category's percentage and the overall bar at the top.</li>
+      <li><strong>Calendar:</strong> a monthly view that shows category deadlines, project deadlines and reminders in one place. Click any day to see what's on it or add a reminder for it.</li>
+      <li><strong>Reminders:</strong> pick a date and time. A banner pops up while the page is open; with browser notifications enabled, your system also shows a notification.</li>
+      <li><strong>Projects:</strong> track what you're working on with a status (Not started, In progress, Done), a deadline and notes.</li>
+      <li><strong>Settings:</strong> hold your YouTube API key and let you export or restore your data.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;font-size:16px">Get your YouTube API key (one time)</h3>
+    <p class="small muted" style="margin:0 0 8px">Playlists are read through Google's free YouTube Data API. You need a key of your own. The quota is more than enough for normal use and nothing is charged.</p>
+    <ol class="small" style="margin:0;padding-left:18px;line-height:1.7">
+      <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com/projectcreate</a> and sign in with any Google account.</li>
+      <li>Enter a project name (anything, like <em>Progress Tracker</em>). Leave Organization and Location as "No organization." Click <strong>Create</strong>.</li>
+      <li>If the page bounces back to the home screen, wait a minute and open <a href="https://console.cloud.google.com/cloud-resource-manager" target="_blank" rel="noopener">the project list</a>. Click your project to select it.</li>
+      <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> and click <strong>Enable</strong>.</li>
+      <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>. Click <strong>+ Create credentials → API key</strong>.</li>
+      <li>In the side panel: under <strong>API restrictions</strong>, select <em>YouTube Data API v3</em>. Under <strong>Application restrictions</strong>, leave <em>None</em>. Click <strong>Create</strong>.</li>
+      <li>Copy the key, open the <strong>Settings</strong> tab here, paste it in and click <strong>Save key</strong>, then <strong>Test</strong>.</li>
+    </ol>
+    <p class="small muted" style="margin-top:8px">The key is saved in your browser only. If you clear site data or use a different browser, you'll need to paste it again.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;font-size:16px">How to use the website</h3>
+    <ol class="small" style="margin:0;padding-left:18px;line-height:1.7">
+      <li>Go to <strong>Playlists</strong>, type a category name (e.g. "React"), paste the YouTube playlist link, and click <strong>Add and fetch videos</strong>.</li>
+      <li>Tick off videos as you watch them. Your category percentage and the overall bar at the top update automatically.</li>
+      <li>Set a deadline on a category (optional) and it shows up on the calendar.</li>
+      <li>Click a category name to expand or collapse its videos. Use <strong>Refresh from YouTube</strong> if the playlist gains new videos later — your existing ticks are kept.</li>
+      <li>Use <strong>Reminders</strong> for anything else: tests, assignment deadlines, errands.</li>
+      <li>Use <strong>Projects</strong> for ongoing work that isn't a playlist.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;font-size:16px">Moving between devices</h3>
+    <p class="small" style="margin:0">Data is per-browser, so your laptop and phone don't automatically sync. In <strong>Settings</strong>, use <em>Backup</em> to copy a text blob, send it to yourself, and paste it into <em>Restore</em> on the other device. The API key is not copied, so paste it again on each device.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;font-size:16px">Things to know</h3>
+    <ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
+      <li>Private and deleted videos in a playlist are skipped, so the count may be slightly lower than YouTube shows.</li>
+      <li>Reminders fire only while the page is open. For background alerts, keep the tab open or use your phone's calendar.</li>
+      <li>The page uses no server and no login. Clearing site data for this site wipes your progress — back up first.</li>
+    </ul>
+  </div>`;
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  const c = el.dataset.cat ? cat(el.dataset.cat) : null;
+  switch (a) {
+    case 'tab': ui.tab = el.dataset.tab; ui.msg = ''; break;
+    case 'toggleOpen': ui.openCat = ui.openCat === id ? null : id; break;
+
+    case 'addCategory': {
+      const name = $('#cat-name').value.trim();
+      const link = $('#cat-link').value.trim();
+      const listId = playlistIdFrom(link);
+      if (!name) { setMsg('Give the category a name.', true); break; }
+      if (!listId) { setMsg('That does not look like a YouTube playlist link.', true); break; }
+      const newCat = {id:uid(), name, playlistId:listId, playlistUrl:link, deadline:$('#cat-deadline').value, videos:[]};
+      state.categories.push(newCat); save();
+      ui.busy = true; setMsg('Fetching videos…'); render();
+      try {
+        const n = await syncCategory(newCat);
+        ui.openCat = newCat.id;
+        setMsg(`Loaded ${n} videos into "${name}".`);
+      } catch(err) { setMsg(err.message, true); }
+      ui.busy = false; break;
+    }
+    case 'refreshCat': {
+      ui.busy = true; setMsg('Refreshing…'); render();
+      try { const n = await syncCategory(c); setMsg(`${c.name} now has ${n} videos from YouTube.`); }
+      catch(err) { setMsg(err.message, true); }
+      ui.busy = false; break;
+    }
+    case 'delCat':
+      if (!confirm('Delete this category and its videos?')) return;
+      state.categories = state.categories.filter(x => x.id !== id);
+      if (ui.openCat === id) ui.openCat = null;
+      save(); break;
+    case 'addVideos': {
+      const lines = $('#bulk-' + id).value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const target = cat(id);
+      lines.forEach(t => target.videos.push({id:uid(), vid:null, title:t, done:false}));
+      save(); break;
+    }
+    case 'toggleVideo': {
+      const v = c.videos.find(x => x.id === el.dataset.vid);
+      v.done = el.checked; save(); break;
+    }
+    case 'delVideo': c.videos = c.videos.filter(x => x.id !== el.dataset.vid); save(); break;
+
+    case 'addProj': {
+      const name = $('#proj-name').value.trim();
+      if (!name) return;
+      state.projects.push({id:uid(), name, deadline:$('#proj-deadline').value, notes:$('#proj-notes').value.trim(), status:'Not started'});
+      save(); break;
+    }
+    case 'delProj': state.projects = state.projects.filter(x => x.id !== id); save(); break;
+
+    case 'addRem': {
+      const text = $('#rem-text').value.trim(), when = $('#rem-when').value;
+      if (!text || !when) return;
+      addReminder(text, when); break;
+    }
+    case 'addDayReminder': {
+      const text = $('#day-text').value.trim();
+      if (!text) return;
+      addReminder(text, ui.selectedDay + 'T' + ($('#day-time').value || '09:00')); break;
+    }
+    case 'toggleRem': { const r = state.reminders.find(x => x.id === id); r.done = el.checked; save(); break; }
+    case 'delRem': state.reminders = state.reminders.filter(x => x.id !== id); save(); break;
+
+    case 'calPrev': ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() - 1, 1); break;
+    case 'calNext': ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + 1, 1); break;
+    case 'calDay': ui.selectedDay = el.dataset.key; break;
+    case 'notify': try { Notification.requestPermission(); } catch(err) {} break;
+
+    case 'saveKey': {
+      const k = $('#api-key').value.trim();
+      if (!k) { setMsg('Paste a key first.', true); break; }
+      state.settings.apiKey = k; save(); setMsg('Key saved on this device.'); break;
+    }
+    case 'testKey': {
+      const k = state.settings.apiKey || $('#api-key').value.trim();
+      if (!k) { setMsg('Save a key first.', true); break; }
+      try {
+        const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=${encodeURIComponent(k)}`);
+        const j = await r.json();
+        if (r.ok) setMsg('Key works.'); else setMsg(j.error?.message || 'Key was rejected.', true);
+      } catch(err) { setMsg('Could not reach YouTube. Open this file through the local server (see the setup steps).', true); }
+      break;
+    }
+    case 'clearKey': state.settings.apiKey = ''; save(); setMsg('Key removed.'); break;
+    case 'setTheme': state.settings.theme = el.dataset.theme || ''; save(); applyTheme(); break;
+    case 'copyBackup': copyText($('#backup-out')); break;
+    case 'restore': restore(); break;
+    case 'dismissAlert': $('#alert').style.display = 'none'; return;
+    default: return;
+  }
+  render();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.act === 'setStatus') {
+    const p = state.projects.find(x => x.id === el.dataset.id);
+    if (p) { p.status = el.value; save(); }
+    render();
+  }
+});
+
+/* ---------- Reminder alerts (fire while the page is open) ---------- */
+function showAlert(msg){
+  const a = $('#alert');
+  a.innerHTML = `<div class="row between"><span>⏰ ${esc(msg)}</span><button data-act="dismissAlert">OK</button></div>`;
+  a.style.display = 'block';
+}
+function checkDue(){
+  const now = Date.now();
+  const due = state.reminders.filter(r => !r.done && !notified.has(r.id) && new Date(r.when).getTime() <= now);
+  if (!due.length) return;
+  due.forEach(r => notified.add(r.id));
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') due.forEach(r => new Notification('Reminder', {body: r.text}));
+  } catch(e) {}
+  showAlert(due.map(r => r.text).join(' · '));
+}
+
+applyTheme();
+render();
+checkDue();
+setInterval(checkDue, 30000);
+</script>
+</body>
+</html>
